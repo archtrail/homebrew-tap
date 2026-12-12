@@ -30,7 +30,6 @@ cat > Formula/archtrail.rb <<EOF
 class Archtrail < Formula
   desc "Review architecture changes like code: diagrams, visual diffs, one catalog"
   homepage "https://archtrail.github.io/archtrail/"
-  version "$version"
   license "Apache-2.0"
 
   # Standalone builds with Node.js inside: no Node.js needed.

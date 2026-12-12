@@ -47,7 +47,7 @@ jobs:
       - name: Commit it
         if: steps.formula.outputs.changed == 'true'
         run: |
-          version=$(sed -n 's/^  version "\(.*\)"/\1/p' Formula/archtrail.rb)
+          version=$(sed -n 's#.*/releases/download/v\([^/]*\)/.*#\1#p' Formula/archtrail.rb | head -1)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -s -am "archtrail $version"
