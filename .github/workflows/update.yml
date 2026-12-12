@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to package (default: the latest release)
+        description: "Version to package (default: the latest release)"
         required: false
   repository_dispatch:
     types: [release]
