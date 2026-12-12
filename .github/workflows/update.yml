@@ -1,0 +1,54 @@
+# Moves the formula to the latest archtrail release: every six hours, on demand, or when
+# archtrail/archtrail sends a repository_dispatch "release". It tests the new formula
+# before committing it.
+name: Update
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to package (default: the latest release)
+        required: false
+  repository_dispatch:
+    types: [release]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: Homebrew/actions/setup-homebrew@main
+
+      - name: Write the formula
+        id: formula
+        env:
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: |
+          sh scripts/update.sh "$VERSION"
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Test it
+        if: steps.formula.outputs.changed == 'true'
+        run: |
+          brew audit --strict archtrail/tap/archtrail
+          brew install archtrail/tap/archtrail
+          brew test archtrail/tap/archtrail
+
+      - name: Commit it
+        if: steps.formula.outputs.changed == 'true'
+        run: |
+          version=$(sed -n 's/^  version "\(.*\)"/\1/p' Formula/archtrail.rb)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -s -am "archtrail $version"
+          git push
